@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate B1 School Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&family=Poppins:wght@600;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        h1, h2, h3, .game-font {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        /* Smooth Transitions and UI Polish */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            border: 2px solid #e2e8f0;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.04);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #0f766e;
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #0f766e;
+        }
+        .btn-amber-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #b45309;
+        }
+        .btn-amber-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b45309;
+        }
+        .btn-indigo-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #4338ca;
+        }
+        .btn-indigo-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #4338ca;
+        }
+
+        /* Avatar Animations */
+        @keyframes avatar-bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-12px); }
+        }
+        @keyframes avatar-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px) rotate(-2deg); }
+            75% { transform: translateX(8px) rotate(2deg); }
+        }
+        .anim-bounce { animation: avatar-bounce 0.5s ease-in-out; }
+        .anim-shake { animation: avatar-shake 0.4s ease-in-out; }
+
+        /* Custom match state styling */
+        .match-item { transition: all 0.2s ease; }
+        .match-selected { background-color: #fef08a !important; border-color: #eab308 !important; transform: scale(1.02); }
+        .match-correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; opacity: 0.8; pointer-events: none; }
+        .match-wrong { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        
+        .word-chip { transition: all 0.2s ease; cursor: pointer; }
+        .word-chip:hover { transform: scale(1.03); }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <div id="notification" class="fixed top-5 left-1/2 transform -translate-x-1/2 z-50 hidden transition-all duration-300">
+        <div class="bg-indigo-600 text-white px-6 py-3 rounded-full shadow-xl font-bold text-center border-2 border-indigo-400" id="notification-text"></div>
+    </div>
+
+    <!-- MAIN APP WRAPPER -->
+    <div class="flex-1 max-w-4xl w-full mx-auto p-3 md:p-6 flex flex-col justify-center items-center relative min-h-screen">
+
+        <!-- SCREEN 1: LOGIN & START -->
+        <div id="screen-login" class="w-full flex-1 flex flex-col items-center justify-center py-6">
+            <div class="glass-panel p-6 md:p-10 rounded-3xl w-full max-w-md text-center">
+                <div class="text-6xl mb-4">🏫</div>
+                <h1 class="text-3xl md:text-4xl font-black text-teal-600 leading-tight mb-2 tracking-tight">B1 English School Challenge</h1>
+                <p class="text-slate-500 font-medium mb-8">Test your skills, buy custom avatars & top the leaderboard!</p>
+                
+                <div class="text-left mb-6">
+                    <label class="block text-sm font-bold text-slate-700 mb-2">First and Last Name:</label>
+                    <input type="text" id="player-name" placeholder="e.g. Mateo Perez" class="w-full p-4 rounded-xl border-2 border-slate-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none font-bold text-lg transition-all">
+                </div>
+                
+                <button onclick="handleLogin()" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-black text-xl py-4 rounded-xl btn-3d mb-4">
+                    START PLAYING
+                </button>
+                <button onclick="showLeaderboard()" class="w-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-black py-3 rounded-xl btn-amber-3d">
+                    🏆 View Leaderboard
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: DASHBOARD & AVATAR SELECTION -->
+        <div id="screen-dashboard" class="w-full flex-1 flex flex-col hidden py-4 h-full">
+            <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 bg-white p-4 rounded-2xl shadow-sm border-2 border-slate-100">
+                <div class="flex items-center gap-4 w-full sm:w-auto">
+                    <div id="dash-avatar-container" class="w-20 h-20 bg-slate-100 rounded-2xl border-2 border-slate-200 overflow-hidden flex items-center justify-center shrink-0"></div>
+                    <div>
+                        <h2 id="dash-player-name" class="font-bold text-xl text-slate-800 tracking-tight">Student Name</h2>
+                        <div class="text-sm text-slate-500 font-semibold">Total Score: <span id="dash-score" class="text-teal-600 font-extrabold">0</span> points</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4">
+                    <div class="bg-amber-100 text-amber-700 px-4 py-2 rounded-xl font-black flex items-center gap-2 border border-amber-200">
+                        <span>🪙</span> <span id="dash-coins" class="text-lg">0</span>
+                    </div>
+                    <button onclick="showShop()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-4 py-2 rounded-xl text-sm btn-indigo-3d">
+                        🛒 Avatar Shop
+                    </button>
+                </div>
+            </div>
+
+            <!-- Starter Avatars Setup (Shown if new student has no avatar) -->
+            <div id="avatar-selection" class="glass-panel p-6 rounded-3xl flex-1 flex flex-col justify-center items-center hidden">
+                <h2 class="text-2xl font-black mb-1 text-center text-slate-800">Choose Your Starter Avatar!</h2>
+                <p class="text-slate-500 text-sm mb-6 text-center">Select one friendly design suitable for your grade</p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-2xl" id="starter-avatars-grid">
+                    <!-- Loaded dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Ready to Play Block -->
+            <div id="ready-to-play" class="glass-panel p-6 md:p-10 rounded-3xl flex-1 flex flex-col justify-center items-center text-center hidden">
+                <div class="text-7xl mb-4">🚀</div>
+                <h2 class="text-3xl font-black mb-3 text-slate-800">Ready for the B1 Challenge?</h2>
+                <p class="text-slate-500 mb-8 max-w-md font-medium text-sm md:text-base">Each round features 15 questions divided by difficulty (5 Easy, 5 Normal, 5 Hard). Fail a question twice and it automatically skips! Earn coins to unlock legendary avatars.</p>
+                <button onclick="startRound()" class="bg-teal-500 hover:bg-teal-600 text-white font-black text-2xl px-12 py-5 rounded-2xl btn-3d w-full sm:w-auto">
+                    PLAY ROUND
+                </button>
+            </div>
+            
+            <button onclick="logout()" class="mt-6 text-slate-400 font-bold hover:text-slate-600 transition-colors self-center">Log Out / Switch Account</button>
+        </div>
+
+        <!-- SCREEN 3: GAMEPLAY -->
+        <div id="screen-game" class="w-full flex-1 flex flex-col hidden relative py-2">
+            <!-- Header HUD -->
+            <div class="flex justify-between items-center mb-4 gap-2">
+                <div class="bg-white px-4 py-2 rounded-xl font-extrabold shadow-sm border border-slate-200 text-sm md:text-base">
+                    Question: <span id="game-q-num" class="text-teal-600">1</span>/15
+                </div>
+                <div id="attempt-badge" class="bg-indigo-50 px-4 py-2 rounded-xl text-indigo-700 font-black border border-indigo-200 text-xs md:text-sm">
+                    Attempt: <span id="current-attempt-num">1</span>/2
+                </div>
+                <div class="flex gap-2">
+                    <div class="bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl font-bold shadow-sm border border-slate-200 flex items-center gap-1 text-sm">
+                        ⭐ <span id="game-score">0</span>
+                    </div>
+                    <div class="bg-white px-3 py-1.5 md:px-4 md:py-2 rounded-xl font-bold shadow-sm border border-slate-200 flex items-center gap-1 text-amber-500 text-sm">
+                        🪙 <span id="game-coins">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Grammar Helper Rule Banner for Reordering -->
+            <div id="grammar-banner" class="hidden mb-4 p-4 bg-emerald-50 border-2 border-emerald-200 rounded-2xl">
+                <div class="flex gap-3 items-start">
+                    <span class="text-2xl">💡</span>
+                    <div>
+                        <div class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Grammar Rule Guide</div>
+                        <div id="grammar-structure" class="font-extrabold text-sm md:text-base text-emerald-950 mt-0.5">Structure: ...</div>
+                        <div id="grammar-example" class="text-xs md:text-sm text-emerald-700 mt-1 italic">Example: ...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Question Panel -->
+            <div class="glass-panel rounded-3xl p-5 md:p-8 flex-1 flex flex-col justify-between">
+                <div class="flex flex-col-reverse sm:flex-row justify-between items-center sm:items-start gap-4 mb-6">
+                    <div class="w-full">
+                        <span id="question-diff-badge" class="inline-block text-xs font-black px-2.5 py-1 rounded-full mb-2"></span>
+                        <h3 id="question-prompt" class="text-xl md:text-2xl font-black text-slate-800 leading-tight">Question details go here...</h3>
+                    </div>
+                    <div id="game-avatar-box" class="w-20 h-20 md:w-24 md:h-24 bg-slate-50 rounded-2xl border-2 border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-inner">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <!-- Answer Sandbox -->
+                <div id="answer-container" class="flex-1 flex flex-col justify-center gap-4 py-2">
+                    <!-- Rendered dynamically depending on type -->
+                </div>
+                
+                <!-- Feedback Strip -->
+                <div id="game-feedback-strip" class="hidden mt-4 p-3 rounded-xl text-center font-bold text-sm"></div>
+
+                <!-- Action Footer -->
+                <div class="mt-4 flex justify-between items-center border-t border-slate-100 pt-4">
+                    <span class="text-xs text-slate-400 font-semibold" id="tries-left-caption">Take your time to think carefully!</span>
+                    <button id="btn-next" onclick="nextQuestion()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-xl btn-indigo-3d text-sm md:text-base">
+                        CONTINUE ➡️
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: ROUND OVER SUMMARY -->
+        <div id="screen-round-over" class="w-full flex-1 flex flex-col items-center justify-center hidden py-6">
+            <div class="glass-panel p-8 md:p-10 rounded-3xl text-center w-full max-w-md">
+                <div class="text-6xl mb-4">🏆</div>
+                <h2 class="text-3xl font-black mb-2 text-slate-800">Round Complete!</h2>
+                <p class="text-slate-500 font-medium mb-6">Excellent job practicing your B1 English goals!</p>
+                
+                <div class="bg-slate-50 rounded-2xl p-6 mb-8 border-2 border-slate-100 text-left">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="font-bold text-slate-600 text-sm">Total Questions:</span>
+                        <span class="font-black text-slate-800">15</span>
+                    </div>
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="font-bold text-slate-600 text-sm">Points Added:</span>
+                        <span id="round-points-earned" class="font-black text-teal-600 text-xl">+0</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-600 text-sm">Coins Awarded:</span>
+                        <span id="round-coins-earned" class="font-black text-amber-500 text-xl">+0</span>
+                    </div>
+                </div>
+                
+                <button onclick="finishRound()" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-black text-xl py-4 rounded-xl btn-3d">
+                    BACK TO DASHBOARD
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL LAYERS -->
+    
+    <!-- Leaderboard Modal -->
+    <div id="modal-leaderboard" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden">
+            <div class="p-6 bg-amber-400 flex justify-between items-center">
+                <h2 class="text-2xl font-black text-amber-950">🏆 Global Rankings</h2>
+                <button onclick="closeModal('modal-leaderboard')" class="text-amber-950 font-black bg-amber-300 hover:bg-amber-200 rounded-full w-8 h-8 flex items-center justify-center text-sm">X</button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-slate-50" id="leaderboard-list">
+                <div class="text-center text-slate-400 font-bold py-10">Syncing with server...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shop Modal -->
+    <div id="modal-shop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex justify-center items-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="p-6 bg-indigo-600 flex justify-between items-center text-white">
+                <div>
+                    <h2 class="text-2xl font-black">🛍️ Avatar Shop</h2>
+                    <p class="text-indigo-200 text-xs mt-0.5">Spend your earned coins on stylish custom teen looks</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold border border-indigo-500">🪙 <span id="shop-coins">0</span></div>
+                    <button onclick="closeModal('modal-shop')" class="text-indigo-600 font-bold bg-white rounded-full w-8 h-8 flex items-center justify-center hover:bg-indigo-50">X</button>
+                </div>
+            </div>
+            <div class="p-4 md:p-6 overflow-y-auto flex-1 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-4" id="shop-items-grid">
+                <!-- Shop stock items dynamically rendered -->
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'b1-school-challenge-prod-v1';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        
+        let app, db, auth;
+        let isFirebaseActive = false;
+
+        try {
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            isFirebaseActive = true;
+        } catch (e) {
+            console.warn("Firebase config not available. App is running in Local Storage mode.", e);
+        }
+
+        const AVATARS = {
+            // STARTER DESIGNS: Clean, trendy, high quality teenagers
+            'boy_starter_active': { 
+                name: 'Active Theo (Hoodie)', cost: 0, type: 'starter', gender: 'gentleman',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#e2e8f0" rx="16"/>
+                    <path d="M15,95 C15,75 35,65 50,65 C65,65 85,75 85,95 Z" fill="#475569"/>
+                    <path d="M30,95 L50,68 L70,95 Z" fill="#64748b"/>
+                    <circle cx="50" cy="42" r="22" fill="#fed7aa"/>
+                    <!-- Back hair -->
+                    <path d="M28,42 C28,15 72,15 72,42 Z" fill="#1e293b"/>
+                    <!-- Bangs well above the eyes -->
+                    <path d="M28,34 Q40,24 50,28 Q60,24 72,34 Q65,22 50,24 Q35,22 28,34 Z" fill="#0f172a"/>
+                    ${getFaceSVG(face, 'boy')}
+                </svg>` 
+            },
+            'boy_starter_classic': { 
+                name: 'Casual Leo (Denim)', cost: 0, type: 'starter', gender: 'gentleman',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#dbeafe" rx="16"/>
+                    <path d="M15,95 C15,72 35,64 50,64 C65,64 85,72 85,95 Z" fill="#1d4ed8"/>
+                    <rect x="42" y="58" width="16" height="12" fill="#ffddc1"/>
+                    <circle cx="50" cy="40" r="21" fill="#ffddc1"/>
+                    <!-- Back hair -->
+                    <path d="M29,42 C29,15 71,15 71,42 Z" fill="#451a03"/>
+                    <!-- Swept bangs -->
+                    <path d="M29,35 Q45,25 71,35 Q60,20 50,22 Q35,22 29,35 Z" fill="#78350f"/>
+                    ${getFaceSVG(face, 'boy')}
+                </svg>` 
+            },
+            'girl_starter_smart': { 
+                name: 'Smart Emma (Beanie)', cost: 0, type: 'starter', gender: 'lady',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#fce7f3" rx="16"/>
+                    <path d="M15,95 C15,75 35,66 50,66 C65,66 85,75 85,95 Z" fill="#db2777"/>
+                    <circle cx="50" cy="42" r="22" fill="#ffedd5"/>
+                    <!-- Pigtails -->
+                    <path d="M25,45 C20,55 30,85 32,85 Z" fill="#311502"/>
+                    <path d="M75,45 C80,55 70,85 68,85 Z" fill="#311502"/>
+                    <!-- Beanie -->
+                    <path d="M26,28 C26,8 74,8 74,28 Z" fill="#be185d"/>
+                    <rect x="24" y="26" width="52" height="6" rx="3" fill="#9d174d"/>
+                    <!-- Bangs -->
+                    <path d="M28,32 Q40,25 50,30 Q60,25 72,32 Q60,26 50,26 Q40,26 28,32 Z" fill="#451a03"/>
+                    ${getFaceSVG(face, 'girl')}
+                </svg>` 
+            },
+            'girl_starter_creative': { 
+                name: 'Chic Sofia (Wavy)', cost: 0, type: 'starter', gender: 'lady',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#fef9c3" rx="16"/>
+                    <path d="M12,95 C12,74 32,65 50,65 C68,65 88,74 88,95 Z" fill="#0d9488"/>
+                    <rect x="42" y="58" width="16" height="12" fill="#ffedd5"/>
+                    <circle cx="50" cy="41" r="22" fill="#ffedd5"/>
+                    <!-- Back wavy hair -->
+                    <path d="M28,40 Q20,60 25,85 Q35,80 35,40 Z" fill="#78350f"/>
+                    <path d="M72,40 Q80,60 75,85 Q65,80 65,40 Z" fill="#78350f"/>
+                    <!-- Top hair -->
+                    <path d="M28,38 C28,12 72,12 72,38 Z" fill="#b45309"/>
+                    <!-- Bangs -->
+                    <path d="M28,34 Q40,25 50,28 Q60,25 72,34 Q60,20 50,22 Q40,20 28,34 Z" fill="#78350f"/>
+                    ${getFaceSVG(face, 'girl')}
+                </svg>` 
+            },
+            
+            // EXCLUSIVE SHOP AVATARS
+            'shop_chemist': { 
+                name: 'The Lab Chemist', cost: 15, type: 'shop', desc: 'Inspired by Biology & Chemistry. Equipped with modern tech safety shades.',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#ccfbf1" rx="16"/>
+                    <path d="M15,95 C15,75 35,65 50,65 C65,65 85,75 85,95 Z" fill="#0f766e"/>
+                    <circle cx="50" cy="41" r="22" fill="#fed7aa"/>
+                    <!-- Wild science hair -->
+                    <path d="M25,38 L18,28 L30,22 L35,10 L45,18 L50,6 L55,18 L65,10 L70,22 L82,28 L75,38 Z" fill="#374151"/>
+                    ${getFaceSVG(face, 'chem')}
+                    <!-- Glasses -->
+                    <rect x="25" y="32" width="50" height="12" fill="#06b6d4" opacity="0.8" rx="3"/>
+                    <line x1="25" y1="38" x2="75" y2="38" stroke="#ffffff" stroke-width="2" opacity="0.5"/>
+                </svg>` 
+            },
+            'shop_nervous': { 
+                name: 'Nervous Exam Geek', cost: 10, type: 'shop', desc: 'Stressed about exams & degrees. Wearing massive academic glasses.',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#fee2e2" rx="16"/>
+                    <path d="M15,95 C15,75 35,66 50,66 C65,66 85,75 85,95 Z" fill="#312e81"/>
+                    <circle cx="50" cy="42" r="22" fill="#ffedd5"/>
+                    <!-- Sweaty anxiety hair -->
+                    <path d="M26,36 C26,12 74,12 74,36 Q65,26 50,26 Q35,26 26,36 Z" fill="#1e1b4b"/>
+                    ${getFaceSVG(face, 'nervous')}
+                    <!-- Glasses around eyes -->
+                    <circle cx="39" cy="38" r="9" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+                    <circle cx="61" cy="38" r="9" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+                    <line x1="48" y1="38" x2="52" y2="38" stroke="#1e293b" stroke-width="2.5"/>
+                </svg>` 
+            },
+            'shop_drama': { 
+                name: 'Drama Club Prodigy', cost: 20, type: 'shop', desc: 'Majors in Literature and Art. Creative stylish hair and modern headset.',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#f3e8ff" rx="16"/>
+                    <path d="M15,95 C15,74 35,64 50,64 C65,64 85,74 85,95 Z" fill="#7e22ce"/>
+                    <circle cx="50" cy="41" r="22" fill="#ffedd5"/>
+                    <!-- Stylish hair -->
+                    <path d="M26,36 C22,10 78,10 74,36 Q65,28 50,30 Q35,28 26,36 Z" fill="#4a044e"/>
+                    <path d="M26,38 C32,46 36,55 34,65 C33,52 30,46 26,38 Z" fill="#701a75"/>
+                    <!-- Headset -->
+                    <path d="M22,33 C22,18 78,18 78,33" fill="none" stroke="#1e293b" stroke-width="4"/>
+                    <path d="M20,33 C18,33 18,48 22,48 Z" fill="#1e293b"/>
+                    <path d="M80,33 C82,33 82,48 78,48 Z" fill="#1e293b"/>
+                    ${getFaceSVG(face, 'girl')}
+                </svg>` 
+            },
+            'shop_history': { 
+                name: 'The Geography Explorer', cost: 25, type: 'shop', desc: 'Passionate explorer of Geography, maps, and History. Cool cap.',
+                svg: (face) => `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <rect width="100" height="100" fill="#fef3c7" rx="16"/>
+                    <path d="M15,95 C15,75 35,66 50,66 C65,66 85,75 85,95 Z" fill="#b45309"/>
+                    <!-- Natural non-orange healthy skin tone -->
+                    <circle cx="50" cy="41" r="21" fill="#fed7aa"/>
+                    <!-- Explorer cap -->
+                    <path d="M26,30 C26,10 74,10 74,30 Z" fill="#b45309"/>
+                    <!-- Brim well above the eyes -->
+                    <path d="M18,30 L82,30 L86,33 L14,33 Z" fill="#78350f"/>
+                    ${getFaceSVG(face, 'explorer')}
+                </svg>` 
+            }
+        };
+
+        // Realistic face generator
+        function getFaceSVG(emotion, style) {
+            let eyebrowY = 32;
+            let eyeY = 38;
+            let mouthY = 50;
+
+            if (emotion === 'happy') {
+                return `
+                    <path d="M35,${eyebrowY} Q40,${eyebrowY-3} 43,${eyebrowY}" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M57,${eyebrowY} Q60,${eyebrowY-3} 65,${eyebrowY}" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <circle cx="39" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <circle cx="61" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <path d="M42,${mouthY} Q50,${mouthY+8} 58,${mouthY}" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                `;
+            } else if (emotion === 'sad') {
+                return `
+                    <path d="M35,${eyebrowY} Q40,${eyebrowY+3} 43,${eyebrowY+1}" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <path d="M57,${eyebrowY+1} Q60,${eyebrowY+3} 65,${eyebrowY}" stroke="#1e293b" stroke-width="2" fill="none" stroke-linecap="round"/>
+                    <circle cx="39" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <circle cx="61" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <path d="M44,${mouthY+5} Q50,${mouthY} 56,${mouthY+5}" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                `;
+            } else { // neutral
+                return `
+                    <line x1="35" y1="${eyebrowY}" x2="43" y2="${eyebrowY}" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="57" y1="${eyebrowY}" x2="65" y2="${eyebrowY}" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="39" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <circle cx="61" cy="${eyeY}" r="2.5" fill="#1e293b"/>
+                    <line x1="45" y1="${mouthY+3}" x2="55" y2="${mouthY+3}" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                `;
+            }
+        }
+
+        // Adjusting all fill (Multiple Choice) to strictly have exactly 4 options!
+        const QUESTION_BANK = [
+            // --- EASY (20 Questions: 1-20) ---
+            { id: 1, diff: 1, type: 'fill', text: "The study of numbers and calculations is ___.", options: ["Maths", "History", "Art", "Biology"], answer: "Maths" },
+            { id: 2, diff: 1, type: 'fill', text: "A room where students learn in a school is a ___.", options: ["classroom", "laboratory", "university", "library"], answer: "classroom" },
+            { id: 3, diff: 1, type: 'fill', text: "The study of past events and ancient civilisations is ___.", options: ["History", "Biology", "Physics", "Geography"], answer: "History" },
+            { id: 4, diff: 1, type: 'fill', text: "A test designed to show your knowledge or ability is an ___.", options: ["exam", "degree", "lecture", "qualification"], answer: "exam" },
+            { id: 5, diff: 1, type: 'fill', text: "If you are very smart and quick at learning, you are ___.", options: ["clever", "nervous", "tired", "beautiful"], answer: "clever" },
+            { id: 6, diff: 1, type: 'fill', text: "If you have a lot of things to do, you are very ___.", options: ["busy", "easy", "expensive", "nice"], answer: "busy" },
+            { id: 7, diff: 1, type: 'fill', text: "The exam was ___ difficult that we all needed a break.", options: ["so", "such", "such a", "such an"], answer: "so" },
+            { id: 8, diff: 1, type: 'fill', text: "She is ___ talented at playing the classical guitar!", options: ["so", "such", "such a", "such an"], answer: "so" },
+            { id: 9, diff: 1, type: 'fill', text: "It is ___ beautiful day to stay studying indoors.", options: ["such a", "so", "such", "such an"], fillBlankText: "such a", answer: "such a" },
+            { id: 10, diff: 1, type: 'fill', text: "They are ___ kind people for helping me with my homework.", options: ["such", "so", "such a", "such an"], answer: "such" },
+            { id: 11, diff: 1, type: 'fill', text: "The science subject that studies living organisms is ___.", options: ["Biology", "Chemistry", "Geography", "Maths"], answer: "Biology" },
+            { id: 12, diff: 1, type: 'fill', text: "You get a university ___ after finishing your studies.", options: ["degree", "book", "classroom", "scholarship"], answer: "degree" },
+            { id: 13, diff: 1, type: 'fill', text: "I was ___ nervous before my English presentation.", options: ["so", "such", "such an", "such a"], answer: "so" },
+            { id: 14, diff: 1, type: 'fill', text: "It was ___ expensive laptop that I couldn't buy it.", options: ["such an", "so", "such a", "such"], answer: "such an" },
+            { id: 15, diff: 1, type: 'fill', text: "The study of countries, maps, and earth features is ___.", options: ["Geography", "Economics", "Music", "Physics"], answer: "Geography" },
+            { id: 16, diff: 1, type: 'fill', text: "Money given to a student to pay for their studies is a ___.", options: ["scholarship", "certificate", "lecture", "degree"], answer: "scholarship" },
+            { id: 17, diff: 1, type: 'fill', text: "The school textbook was ___ interesting.", options: ["so", "such a", "such", "such an"], answer: "so" },
+            { id: 18, diff: 1, type: 'fill', text: "He is ___ good friend to work with.", options: ["such a", "so", "such", "such an"], answer: "such a" },
+            { id: 19, diff: 1, type: 'fill', text: "We had ___ great time during the school trip.", options: ["such a", "so", "such", "such an"], answer: "such a" },
+            { id: 20, diff: 1, type: 'fill', text: "The weather is ___ nice today for a game.", options: ["so", "such", "such a", "such an"], answer: "so" },
+
+            // --- NORMAL (20 Questions: 21-40) ---
+            { id: 21, diff: 2, type: 'match', pairs: [["I am so", "tired."], ["It is such a", "nice day."], ["They are such", "interesting books."]] },
+            { id: 22, diff: 2, type: 'match', pairs: [["My favorite subject", "is History."], ["I want to go to", "university."], ["I need to study", "for my exam."]] },
+            { id: 23, diff: 2, type: 'match', pairs: [["She is so", "clever."], ["He is such a", "talented musician."], ["It was so", "windy."]] },
+            { id: 24, diff: 2, type: 'match', pairs: [["I hope to", "get a good job."], ["My dream is to", "travel the world."], ["I'm planning to", "study Medicine."]] },
+            { id: 25, diff: 2, type: 'fill', text: "We do science experiments in the school ___.", options: ["laboratory", "classroom", "lecture", "office"], answer: "laboratory" },
+            { id: 26, diff: 2, type: 'fill', text: "I'm looking forward to ___ my final high school exams.", options: ["finishing", "finish", "finished", "to finish"], answer: "finishing" },
+            
+            // Reorders are paired with structured guide formulas & clear examples to aid teen students
+            { id: 27, diff: 2, type: 'reorder', words: ["The", "exam", "was", "so", "difficult."], structure: "Subject + Verb + SO + Adjective", example: "The class was so boring." },
+            { id: 28, diff: 2, type: 'reorder', words: ["She", "is", "such", "a", "good", "friend."], structure: "Subject + Verb + SUCH + A + Adjective + Singular Noun", example: "He is such a brave boy." },
+            { id: 29, diff: 2, type: 'reorder', words: ["They", "are", "such", "interesting", "books."], structure: "Subject + Verb + SUCH + Adjective + Plural Noun", example: "Those are such expensive cars." },
+            { id: 30, diff: 2, type: 'reorder', words: ["I", "was", "so", "happy", "to", "see", "you."], structure: "Subject + Verb + SO + Adjective + Infinitive Phrase", example: "We were so excited to win the trophy." },
+            
+            { id: 31, diff: 2, type: 'match', pairs: [["Science & Math", "Biology"], ["Humanities", "Literature"], ["Other", "Computer Science"]] },
+            { id: 32, diff: 2, type: 'match', pairs: [["Get a", "degree"], ["Start a", "business"], ["Study", "abroad"]] },
+            { id: 33, diff: 2, type: 'fill', text: "After four years of hard work, he got his ___ in Engineering.", options: ["degree", "subject", "classroom", "qualification"], answer: "degree" },
+            { id: 34, diff: 2, type: 'fill', text: "She got a full ___ to study at Oxford.", options: ["scholarship", "certificate", "lecture", "coursework"], answer: "scholarship" },
+            
+            { id: 35, diff: 2, type: 'reorder', words: ["It", "was", "such", "a", "long", "day."], structure: "It + Verb + SUCH + A + Adjective + Singular Noun", example: "It was such a cold morning." },
+            { id: 36, diff: 2, type: 'reorder', words: ["He", "was", "so", "busy", "yesterday."], structure: "Subject + Verb + SO + Adjective + Time Indicator", example: "We were so tired last night." },
+            
+            { id: 37, diff: 2, type: 'fill', text: "In ten years, I'd like ___ in another country.", options: ["to live", "living", "live", "to living"], answer: "to live" },
+            { id: 38, diff: 2, type: 'fill', text: "My ultimate ___ is to work for the United Nations.", options: ["dream", "hope", "plan", "degree"], answer: "dream" },
+            { id: 39, diff: 2, type: 'match', pairs: [["Chemistry", "Laboratory"], ["Literature", "Books"], ["Geography", "Maps"]] },
+            { id: 40, diff: 2, type: 'match', pairs: [["So", "beautiful"], ["Such a", "beautiful day"], ["Such", "beautiful flowers"]] },
+
+            // --- HARD (20 Questions: 41-60) ---
+            { id: 41, diff: 3, type: 'reorder', words: ["It", "was", "such", "a", "windy", "day", "that", "we", "stayed", "at", "home."], structure: "It + Verb + SUCH + A + Adj + Noun + THAT + Result Clause", example: "It was such a hot day that we swam." },
+            { id: 42, diff: 3, type: 'reorder', words: ["I", "was", "so", "nervous", "before", "my", "big", "exam."], structure: "Subject + Verb + SO + Adjective + Prepositional Phrase", example: "They were so proud of their final project." },
+            { id: 43, diff: 3, type: 'reorder', words: ["She", "spends", "a", "lot", "of", "time", "on", "her", "coursework", "every", "day."], structure: "Subject + Verb + Object + Time Frequency Phrase", example: "He writes a summary of his lessons every afternoon." },
+            { id: 44, diff: 3, type: 'reorder', words: ["To", "become", "a", "doctor", "you", "need", "the", "right", "qualification."], structure: "Infinitive Clause + Subject + Verb + Object Noun", example: "To enter university you must pass the entrance exam." },
+            { id: 45, diff: 3, type: 'reorder', words: ["I", "am", "planning", "to", "go", "to", "university", "and", "get", "a", "degree."], structure: "Subject + Be Planning + To + Infinitive Verbs", example: "We are hoping to save money and travel abroad." },
+            
+            { id: 46, diff: 3, type: 'fill', text: "I have big professional ___. I want to make a difference in world health.", options: ["ambitions", "qualifications", "subjects", "lectures"], answer: "ambitions" },
+            { id: 47, diff: 3, type: 'fill', text: "Right now, I'm ___ extremely hard to get good grades.", options: ["studying", "study", "studied", "studies"], answer: "studying" },
+            { id: 48, diff: 3, type: 'match', pairs: [["He is so clever", "that he passed easily."], ["It was such a bad test", "that everyone failed."], ["The laptop was so expensive", "that I couldn't buy it."]] },
+            { id: 49, diff: 3, type: 'match', pairs: [["Look forward to", "finishing exams"], ["Dream is to", "become a psychologist"], ["Planning to", "start my own business"]] },
+            
+            { id: 50, diff: 3, type: 'reorder', words: ["What", "a", "beautiful", "sunset,", "it", "is", "such", "a", "nice", "view."], structure: "Exclamatory phrase + Main Clause with SUCH A + Adjective + Noun", example: "What a cold room, it is such an icy environment." },
+            { id: 51, diff: 3, type: 'reorder', words: ["They", "had", "such", "a", "great", "time", "at", "the", "graduation", "party."], structure: "Subject + Verb + SUCH A + Adj + Noun + Location Phrase", example: "We had such a lovely chat at the local cafe." },
+            { id: 52, diff: 3, type: 'reorder', words: ["He", "has", "the", "right", "qualification", "to", "be", "a", "teacher."], structure: "Subject + Verb + Object Noun + Infinitive Purpose Clause", example: "She has the necessary certificate to run the laboratory." },
+            
+            { id: 53, diff: 3, type: 'fill', text: "After school ___, I want to do an internship in a software company.", options: ["graduation", "lecture", "coursework", "qualification"], answer: "graduation" },
+            { id: 54, diff: 3, type: 'fill', text: "We have an important university ___ about chemistry next week.", options: ["lecture", "laboratory", "certificate", "coursework"], answer: "lecture" },
+            { id: 55, diff: 3, type: 'match', pairs: [["So", "expensive"], ["Such an", "expensive car"], ["Such", "expensive cars"]] },
+            
+            { id: 56, diff: 3, type: 'reorder', words: ["It", "is", "so", "exciting", "to", "think", "about", "the", "future."], structure: "It + Verb + SO + Adjective + Infinitive Phrase", example: "It was so difficult to understand the complex maths rule." },
+            { id: 57, diff: 3, type: 'reorder', words: ["The", "Maths", "coursework", "this", "semester", "is", "quite", "difficult."], structure: "Complex Subject Noun + Verb + Degree Modifier + Adjective", example: "The history homework last month was extremely interesting." },
+            
+            { id: 58, diff: 3, type: 'fill', text: "She runs ___ fast that she always wins the school race.", options: ["so", "such", "such a", "such an"], answer: "so" },
+            { id: 59, diff: 3, type: 'fill', text: "I want to get a professional ___ in International Business.", options: ["degree", "subject", "university", "classroom"], answer: "degree" },
+            
+            { id: 60, diff: 3, type: 'reorder', words: ["I", "hope", "to", "travel", "and", "work", "in", "another", "country."], structure: "Subject + HOPE + TO + Compound Infinitives + Prep Phrase", example: "They plan to study and live in a new city." }
+        ];
+
+        let player = {
+            id: null,
+            name: '',
+            score: 0,
+            coins: 0,
+            avatar: null,
+            ownedAvatars: []
+        };
+        
+        let currentRound = {
+            questions: [],
+            currentIndex: 0,
+            pointsEarned: 0,
+            coinsEarned: 0,
+            activeMatchPairs: [],
+            questionAttempts: 0 // Track max 2 attempts!
+        };
+
+        let synth;
+
+        // Sound System utilizing Tone.js
+        function initAudio() {
+            if(!synth) {
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -12;
+            }
+        }
+        function playCorrect() {
+            if(synth) {
+                try {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("E5", "8n", now);
+                    synth.triggerAttackRelease("A5", "8n", now + 0.08);
+                } catch(e){}
+            }
+        }
+        function playIncorrect() {
+            if(synth) {
+                try {
+                    const now = Tone.now();
+                    synth.triggerAttackRelease("G3", "4n", now);
+                } catch(e){}
+            }
+        }
+
+        async function authenticateAndLoad() {
+            if (!isFirebaseActive) return true;
+            try {
+                let token = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (token) {
+                    await signInWithCustomToken(auth, token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                return true;
+            } catch (error) {
+                console.error("Auth error:", error);
+                return false;
+            }
+        }
+
+        async function savePlayerData() {
+            if (isFirebaseActive && auth.currentUser) {
+                try {
+                    const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', player.id);
+                    await setDoc(playerRef, player);
+                } catch (e) {
+                    console.error("Error saving player info to cloud: ", e);
+                }
+            } else {
+                localStorage.setItem(`prod_player_${player.id}`, JSON.stringify(player));
+            }
+        }
+
+        async function fetchLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = `<div class="text-center font-bold text-slate-500 py-10">Fetching ranking details...</div>`;
+            
+            let allPlayers = [];
+
+            if (isFirebaseActive && auth.currentUser) {
+                try {
+                    const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
+                    const snapshot = await getDocs(playersCol);
+                    snapshot.forEach(doc => {
+                        allPlayers.push(doc.data());
+                    });
+                } catch (e) {
+                    console.error("Error retrieving Cloud leaderboard:", e);
+                }
+            } else {
+                // Read from local storage keys as fallback
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith("prod_player_")) {
+                        try {
+                            allPlayers.push(JSON.parse(localStorage.getItem(key)));
+                        } catch(e){}
+                    }
+                }
+            }
+
+            // Always sort by score descending
+            allPlayers.sort((a, b) => b.score - a.score);
+            list.innerHTML = '';
+            
+            if (allPlayers.length === 0) {
+                list.innerHTML = "<p class='text-center text-slate-400 font-bold py-10'>No players ranked yet. Complete a round!</p>";
+                return;
+            }
+
+            allPlayers.forEach((p, index) => {
+                let medal = '';
+                if(index === 0) medal = '🥇';
+                else if(index === 1) medal = '🥈';
+                else if(index === 2) medal = '🥉';
+                else medal = `<span class="text-slate-400 font-bold w-6 inline-block text-center">${index+1}</span>`;
+
+                list.innerHTML += `
+                    <div class="flex items-center justify-between bg-white p-3.5 rounded-2xl mb-2.5 shadow-sm border border-slate-100 transition-all hover:scale-[1.01]">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="text-lg shrink-0">${medal}</div>
+                            <div class="w-12 h-12 bg-slate-50 rounded-xl border border-slate-200 overflow-hidden shrink-0">
+                                ${p.avatar ? AVATARS[p.avatar].svg('neutral') : ''}
+                            </div>
+                            <div class="font-extrabold text-slate-700 truncate">${p.name}</div>
+                        </div>
+                        <div class="font-black text-teal-600 shrink-0 bg-teal-50 px-3 py-1 rounded-lg text-sm">${p.score} pts</div>
+                    </div>
+                `;
+            });
+        }
+
+        function showNotification(msg) {
+            const notif = document.getElementById('notification');
+            document.getElementById('notification-text').innerText = msg;
+            notif.classList.remove('hidden');
+            setTimeout(() => { notif.classList.add('hidden'); }, 3000);
+        }
+
+        function switchScreen(screenId) {
+            ['screen-login', 'screen-dashboard', 'screen-game', 'screen-round-over'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        window.showLeaderboard = async () => {
+            initAudio();
+            document.getElementById('modal-leaderboard').classList.remove('hidden');
+            await authenticateAndLoad();
+            fetchLeaderboard();
+        }
+        
+        window.closeModal = (modalId) => {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        window.handleLogin = async () => {
+            initAudio();
+            const nameInput = document.getElementById('player-name').value.trim();
+            if (nameInput.length < 5 || !nameInput.includes(' ')) {
+                showNotification('Please enter your First AND Last Name (e.g., Mateo Pérez)');
+                return;
+            }
+
+            const cleanName = nameInput.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g, "").replace(/\s+/g, ' ');
+            const playerId = cleanName.toLowerCase().trim().replace(/ /g, '_');
+
+            // Set default properties
+            player = { id: playerId, name: cleanName, score: 0, coins: 0, avatar: null, ownedAvatars: [] };
+
+            if (isFirebaseActive) {
+                await authenticateAndLoad();
+                try {
+                    const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', playerId);
+                    const docSnap = await getDoc(playerRef);
+                    if (docSnap.exists()) {
+                        player = docSnap.data();
+                        showNotification(`Welcome back, ${player.name}! Your points continue to accumulate.`);
+                    } else {
+                        await savePlayerData();
+                        showNotification(`Hi ${player.name}! Welcome to the Challenge.`);
+                    }
+                } catch (e) {
+                    console.error("Firebase fetch failed. Local Storage state active.", e);
+                }
+            } else {
+                const cached = localStorage.getItem(`prod_player_${playerId}`);
+                if (cached) {
+                    player = JSON.parse(cached);
+                    showNotification(`Welcome back, ${player.name}! Progress loaded.`);
+                } else {
+                    localStorage.setItem(`prod_player_${playerId}`, JSON.stringify(player));
+                    showNotification(`Welcome, ${player.name}! (Offline Sandbox Mode)`);
+                }
+            }
+
+            renderDashboard();
+            switchScreen('screen-dashboard');
+        }
+
+        window.logout = () => {
+            player = { id: null, name: '', score: 0, coins: 0, avatar: null, ownedAvatars: [] };
+            document.getElementById('player-name').value = '';
+            switchScreen('screen-login');
+        }
+
+        function renderDashboard() {
+            document.getElementById('dash-player-name').innerText = player.name;
+            document.getElementById('dash-score').innerText = player.score;
+            document.getElementById('dash-coins').innerText = player.coins;
+            
+            if (player.avatar) {
+                document.getElementById('dash-avatar-container').innerHTML = AVATARS[player.avatar].svg('neutral');
+                document.getElementById('avatar-selection').classList.add('hidden');
+                document.getElementById('ready-to-play').classList.remove('hidden');
+            } else {
+                document.getElementById('dash-avatar-container').innerHTML = '';
+                document.getElementById('avatar-selection').classList.remove('hidden');
+                document.getElementById('ready-to-play').classList.add('hidden');
+                renderStarterAvatars();
+            }
+        }
+
+        function renderStarterAvatars() {
+            const grid = document.getElementById('starter-avatars-grid');
+            grid.innerHTML = '';
+            for (const [key, data] of Object.entries(AVATARS)) {
+                if (data.type === 'starter') {
+                    grid.innerHTML += `
+                        <div class="bg-white p-4 rounded-2xl border-2 border-slate-100 cursor-pointer hover:border-teal-400 hover:shadow-md transition-all flex flex-col items-center" onclick="selectStarterAvatar('${key}')">
+                            <div class="w-20 h-20 mb-2">${data.svg('happy')}</div>
+                            <div class="font-bold text-sm text-center text-slate-700">${data.name}</div>
+                            <div class="text-xs text-teal-600 font-extrabold mt-1">FREE START</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        window.selectStarterAvatar = (avatarKey) => {
+            player.avatar = avatarKey;
+            if (!player.ownedAvatars.includes(avatarKey)) player.ownedAvatars.push(avatarKey);
+            savePlayerData();
+            renderDashboard();
+            playCorrect();
+        }
+
+        window.showShop = () => {
+            document.getElementById('modal-shop').classList.remove('hidden');
+            document.getElementById('shop-coins').innerText = player.coins;
+            renderShopItems();
+        }
+
+        function renderShopItems() {
+            const grid = document.getElementById('shop-items-grid');
+            grid.innerHTML = '';
+            for (const [key, data] of Object.entries(AVATARS)) {
+                if (data.type === 'shop') {
+                    const isOwned = player.ownedAvatars.includes(key);
+                    const isEquipped = player.avatar === key;
+                    const canAfford = player.coins >= data.cost;
+                    
+                    let btnHTML = '';
+                    if (isEquipped) {
+                        btnHTML = `<button disabled class="w-full mt-3 bg-slate-200 text-slate-500 font-extrabold py-2.5 rounded-xl text-sm">Equipped</button>`;
+                    } else if (isOwned) {
+                        btnHTML = `<button onclick="equipAvatar('${key}')" class="w-full mt-3 bg-teal-100 hover:bg-teal-200 text-teal-800 font-black py-2.5 rounded-xl text-sm">Equip Design</button>`;
+                    } else {
+                        btnHTML = `<button onclick="buyAvatar('${key}', ${data.cost})" class="w-full mt-3 ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-amber-950 btn-amber-3d' : 'bg-slate-200 text-slate-400'} font-black py-2.5 rounded-xl text-sm" ${!canAfford ? 'disabled' : ''}>Unlock: ${data.cost} 🪙</button>`;
+                    }
+
+                    grid.innerHTML += `
+                        <div class="bg-white p-4 rounded-2xl border-2 border-slate-150 shadow-sm flex items-center gap-4 hover:shadow-md transition-all">
+                            <div class="w-24 h-24 shrink-0 overflow-hidden rounded-xl border border-slate-100">${data.svg('neutral')}</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="font-extrabold text-base text-slate-800 truncate">${data.name}</div>
+                                <div class="text-xs text-slate-500 leading-snug mb-1 mt-0.5">${data.desc}</div>
+                                ${btnHTML}
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        window.buyAvatar = (key, cost) => {
+            if (player.coins >= cost) {
+                player.coins -= cost;
+                player.ownedAvatars.push(key);
+                player.avatar = key; 
+                savePlayerData();
+                playCorrect();
+                renderShopItems();
+                document.getElementById('shop-coins').innerText = player.coins;
+                renderDashboard();
+                showNotification(`Purchased ${AVATARS[key].name}! It is now equipped.`);
+            }
+        }
+
+        window.equipAvatar = (key) => {
+            player.avatar = key;
+            savePlayerData();
+            renderShopItems();
+            renderDashboard();
+        }
+
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex > 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        window.startRound = () => {
+            let easy = QUESTION_BANK.filter(q => q.diff === 1);
+            let normal = QUESTION_BANK.filter(q => q.diff === 2);
+            let hard = QUESTION_BANK.filter(q => q.diff === 3);
+            
+            shuffle(easy); shuffle(normal); shuffle(hard);
+            
+            // Exactly 5 Easy, 5 Normal, 5 Hard
+            let roundQs = [...easy.slice(0,5), ...normal.slice(0,5), ...hard.slice(0,5)];
+            
+            currentRound = {
+                questions: roundQs,
+                currentIndex: 0,
+                pointsEarned: 0,
+                coinsEarned: 0,
+                activeMatchPairs: [],
+                questionAttempts: 0
+            };
+            
+            updateGameHeader();
+            renderQuestion();
+            switchScreen('screen-game');
+        }
+
+        function updateGameHeader() {
+            document.getElementById('game-score').innerText = player.score + currentRound.pointsEarned;
+            document.getElementById('game-coins').innerText = player.coins + currentRound.coinsEarned;
+            document.getElementById('game-q-num').innerText = currentRound.currentIndex + 1;
+            document.getElementById('current-attempt-num').innerText = currentRound.questionAttempts + 1;
+        }
+
+        function setAvatarEmotion(emotion, animate = null) {
+            const box = document.getElementById('game-avatar-box');
+            box.innerHTML = AVATARS[player.avatar].svg(emotion);
+            box.classList.remove('anim-bounce', 'anim-shake');
+            if(animate) {
+                void box.offsetWidth;
+                box.classList.add(animate === 'bounce' ? 'anim-bounce' : 'anim-shake');
+            }
+        }
+
+        function renderQuestion() {
+            currentRound.questionAttempts = 0; 
+            updateGameHeader();
+            setAvatarEmotion('neutral');
+            
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('game-feedback-strip').className = "hidden mt-4 p-3 rounded-xl text-center font-bold text-sm";
+            document.getElementById('tries-left-caption').innerText = "Attempts remaining: 2. Answer carefully!";
+            document.getElementById('answer-container').style.pointerEvents = 'auto';
+
+            const q = currentRound.questions[currentRound.currentIndex];
+            const container = document.getElementById('answer-container');
+            const diffBadge = document.getElementById('question-diff-badge');
+            const grammarBanner = document.getElementById('grammar-banner');
+            container.innerHTML = '';
+            
+            // Configure difficulty badge
+            if (q.diff === 1) {
+                diffBadge.className = "inline-block text-xs font-black px-2.5 py-1 rounded-full mb-2 bg-emerald-100 text-emerald-800";
+                diffBadge.innerText = "Difficulty: Easy";
+                grammarBanner.classList.add('hidden');
+            } else if (q.diff === 2) {
+                diffBadge.className = "inline-block text-xs font-black px-2.5 py-1 rounded-full mb-2 bg-amber-100 text-amber-800";
+                diffBadge.innerText = "Difficulty: Normal";
+                grammarBanner.classList.add('hidden');
+            } else {
+                diffBadge.className = "inline-block text-xs font-black px-2.5 py-1 rounded-full mb-2 bg-rose-100 text-rose-800";
+                diffBadge.innerText = "Difficulty: Hard";
+                grammarBanner.classList.add('hidden');
+            }
+
+            if (q.type === 'fill') {
+                document.getElementById('question-prompt').innerText = "Complete the sentence:";
+                let sentenceParts = q.text.split('___');
+                
+                let html = `
+                    <div class="text-lg md:text-xl font-bold mb-6 text-center leading-relaxed text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                        ${sentenceParts[0]}
+                        <span id="fill-slot" class="inline-flex justify-center items-center w-36 border-b-4 border-teal-500 mx-2 text-teal-600 font-extrabold bg-teal-50 rounded-t-lg h-9 align-middle text-center"></span>
+                        ${sentenceParts[1] || ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto w-full">
+                `;
+                
+                let opts = [...q.options];
+                // Shuffle array of 4 options
+                shuffle(opts);
+                opts.forEach(opt => {
+                    html += `<button onclick="handleFill('${opt}', this)" class="bg-white border-2 border-slate-200 text-slate-700 font-bold py-3.5 px-5 rounded-2xl hover:bg-slate-50 hover:border-indigo-400 active:scale-95 transition-all text-sm md:text-base shadow-sm">${opt}</button>`;
+                });
+                html += `</div>`;
+                container.innerHTML = html;
+                
+            } else if (q.type === 'reorder') {
+                document.getElementById('question-prompt').innerText = "Assemble the sentence in correct order:";
+                
+                // Show Grammar Guide Banner
+                if(q.structure) {
+                    document.getElementById('grammar-structure').innerText = "Structure Pattern: " + q.structure;
+                    document.getElementById('grammar-example').innerText = "Model Example: \"" + q.example + "\"";
+                    grammarBanner.classList.remove('hidden');
+                }
+
+                let words = [...q.words];
+                shuffle(words);
+                
+                window.currentReorderAnswer = [];
+                window.currentReorderAvailable = words;
+                
+                renderReorderUI();
+                
+            } else if (q.type === 'match') {
+                document.getElementById('question-prompt').innerText = "Match the halves correctly:";
+                
+                currentRound.activeMatchPairs = [];
+                let lefts = [];
+                let rights = [];
+                
+                q.pairs.forEach((p, idx) => {
+                    lefts.push({id: `L${idx}`, text: p[0], pair: idx});
+                    rights.push({id: `R${idx}`, text: p[1], pair: idx});
+                });
+                
+                shuffle(lefts); shuffle(rights);
+                
+                let html = `<div class="flex flex-col md:flex-row gap-4 w-full">`;
+                
+                // Left Column
+                html += `<div class="flex-1 flex flex-col gap-2.5">`;
+                lefts.forEach(l => {
+                    html += `<button id="${l.id}" onclick="handleMatchClick('${l.id}', 'left', ${l.pair})" class="match-item bg-white border-2 border-slate-200 p-3.5 rounded-xl font-bold text-left hover:border-indigo-400 text-sm md:text-base shadow-sm">${l.text}</button>`;
+                });
+                html += `</div>`;
+                
+                // Right Column
+                html += `<div class="flex-1 flex flex-col gap-2.5">`;
+                rights.forEach(r => {
+                    html += `<button id="${r.id}" onclick="handleMatchClick('${r.id}', 'right', ${r.pair})" class="match-item bg-white border-2 border-slate-200 p-3.5 rounded-xl font-bold text-left hover:border-teal-400 text-sm md:text-base shadow-sm">${r.text}</button>`;
+                });
+                html += `</div></div>`;
+                
+                container.innerHTML = html;
+                window.currentMatchSelection = { left: null, right: null };
+                window.matchPairsSolved = 0;
+            }
+        }
+
+        // Multiple Choice logic supporting 2 attempts with auto-skip
+        window.handleFill = (word, element) => {
+            const slot = document.getElementById('fill-slot');
+            const q = currentRound.questions[currentRound.currentIndex];
+            
+            if (word === q.answer) {
+                slot.innerText = word;
+                slot.className = "inline-flex justify-center items-center w-36 border-b-4 border-emerald-500 mx-2 text-emerald-600 font-extrabold bg-emerald-50 rounded-t-lg h-9 align-middle text-center";
+                element.className = "bg-emerald-500 border-2 border-emerald-500 text-white font-bold py-3.5 px-5 rounded-2xl text-sm md:text-base shadow-md";
+                correctAnswerFeedback();
+            } else {
+                currentRound.questionAttempts++;
+                updateGameHeader();
+                playIncorrect();
+                setAvatarEmotion('sad', 'shake');
+
+                element.className = "bg-rose-100 border-2 border-rose-400 text-rose-700 font-bold py-3.5 px-5 rounded-2xl text-sm md:text-base shadow-sm pointer-events-none";
+
+                if (currentRound.questionAttempts < 2) {
+                    showInlineFeedback("Incorrect! Try one more time.", "rose");
+                    document.getElementById('tries-left-caption').innerText = "Last attempt left!";
+                } else {
+                    // Fail State: Second fail
+                    showInlineFeedback("Wrong! Skipping to next question...", "rose");
+                    document.getElementById('tries-left-caption').innerText = "No attempts remaining.";
+                    document.getElementById('answer-container').style.pointerEvents = 'none';
+
+                    // Reveal correct slot answer
+                    slot.innerText = q.answer;
+                    slot.className = "inline-flex justify-center items-center w-36 border-b-4 border-emerald-500 mx-2 text-emerald-600 font-extrabold bg-emerald-50 rounded-t-lg h-9 align-middle text-center";
+
+                    setTimeout(() => {
+                        nextQuestion();
+                    }, 2500);
+                }
+            }
+        }
+
+        // Sentence Reordering Sandbox UI renderer
+        window.renderReorderUI = () => {
+            const container = document.getElementById('answer-container');
+            let html = `
+                <div class="min-h-[70px] bg-white border-2 border-dashed border-slate-300 rounded-2xl p-4 flex flex-wrap gap-2.5 mb-4 shadow-inner" id="reorder-answer-box">
+            `;
+            
+            window.currentReorderAnswer.forEach((w, i) => {
+                html += `<div onclick="removeReorderWord(${i})" class="word-chip bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 text-indigo-700 font-bold py-2 px-3.5 rounded-xl shadow-sm text-sm">${w}</div>`;
+            });
+            
+            if(window.currentReorderAnswer.length === 0) {
+                html += `<span class="text-slate-400 text-sm font-semibold self-center mx-auto">Tap words below to arrange them here...</span>`;
+            }
+            
+            html += `</div><div class="flex flex-wrap gap-2 justify-center bg-slate-50 p-4 rounded-2xl border border-slate-100">`;
+            
+            window.currentReorderAvailable.forEach((w, i) => {
+                html += `<div onclick="addReorderWord(${i})" class="word-chip bg-white hover:bg-slate-50 border-2 border-slate-200 text-slate-700 font-bold py-2 px-3.5 rounded-xl shadow-sm hover:border-indigo-400 text-sm">${w}</div>`;
+            });
+            
+            html += `</div>`;
+            container.innerHTML = html;
+            
+            // Check matching length for validation
+            const q = currentRound.questions[currentRound.currentIndex];
+            if (window.currentReorderAnswer.length === q.words.length) {
+                if (window.currentReorderAnswer.join(" ") === q.words.join(" ")) {
+                    correctAnswerFeedback();
+                } else {
+                    currentRound.questionAttempts++;
+                    updateGameHeader();
+                    playIncorrect();
+                    setAvatarEmotion('sad', 'shake');
+
+                    if (currentRound.questionAttempts < 2) {
+                        showInlineFeedback("Wrong order! Rebuilding sandbox for last try...", "rose");
+                        document.getElementById('tries-left-caption').innerText = "Last attempt left!";
+                        document.getElementById('answer-container').style.pointerEvents = 'none';
+
+                        setTimeout(() => {
+                            if(currentRound.currentIndex === currentRound.questions.indexOf(q)) {
+                                window.currentReorderAvailable = [...q.words];
+                                shuffle(window.currentReorderAvailable);
+                                window.currentReorderAnswer = [];
+                                document.getElementById('answer-container').style.pointerEvents = 'auto';
+                                renderReorderUI();
+                            }
+                        }, 2000);
+                    } else {
+                        // Max attempts reached, reveal correct & auto-skip
+                        showInlineFeedback("Incorrect order! Displaying correct structure...", "rose");
+                        document.getElementById('tries-left-caption').innerText = "No attempts remaining.";
+                        document.getElementById('answer-container').style.pointerEvents = 'none';
+
+                        // Instantly display correct sentence highlighted in emerald
+                        window.currentReorderAnswer = [...q.words];
+                        const box = document.getElementById('reorder-answer-box');
+                        box.className = "min-h-[70px] bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 flex flex-wrap gap-2.5 mb-4 shadow-sm";
+                        box.innerHTML = q.words.map(w => `<div class="bg-emerald-500 text-white font-bold py-2 px-3.5 rounded-xl shadow-sm text-sm">${w}</div>`).join('');
+
+                        setTimeout(() => {
+                            nextQuestion();
+                        }, 3000);
+                    }
+                }
+            }
+        }
+        
+        window.addReorderWord = (index) => {
+            const w = window.currentReorderAvailable.splice(index, 1)[0];
+            window.currentReorderAnswer.push(w);
+            renderReorderUI();
+        }
+        window.removeReorderWord = (index) => {
+            const w = window.currentReorderAnswer.splice(index, 1)[0];
+            window.currentReorderAvailable.push(w);
+            renderReorderUI();
+        }
+
+        window.handleMatchClick = (id, side, pairId) => {
+            let sel = window.currentMatchSelection;
+            const btn = document.getElementById(id);
+            
+            if(btn.classList.contains('match-correct')) return;
+
+            // Handle deselect on click same side
+            if(side === 'left' && sel.left) document.getElementById(sel.left.id).classList.remove('match-selected');
+            if(side === 'right' && sel.right) document.getElementById(sel.right.id).classList.remove('match-selected');
+            
+            btn.classList.add('match-selected');
+            
+            if(side === 'left') sel.left = {id, pairId};
+            if(side === 'right') sel.right = {id, pairId};
+            
+            // Validate Match
+            if(sel.left && sel.right) {
+                if(sel.left.pairId === sel.right.pairId) {
+                    document.getElementById(sel.left.id).className = "match-item match-correct bg-emerald-50 border-2 border-emerald-500 p-3.5 rounded-xl font-bold text-left text-sm md:text-base";
+                    document.getElementById(sel.right.id).className = "match-item match-correct bg-emerald-50 border-2 border-emerald-500 p-3.5 rounded-xl font-bold text-left text-sm md:text-base";
+                    playCorrect();
+                    
+                    window.matchPairsSolved++;
+                    sel.left = null; sel.right = null;
+                    
+                    if(window.matchPairsSolved === currentRound.questions[currentRound.currentIndex].pairs.length) {
+                        correctAnswerFeedback(false); 
+                    }
+                } else {
+                    currentRound.questionAttempts++;
+                    updateGameHeader();
+                    playIncorrect();
+                    setAvatarEmotion('sad', 'shake');
+                    
+                    let L = sel.left.id, R = sel.right.id;
+                    const elL = document.getElementById(L);
+                    const elR = document.getElementById(R);
+
+                    elL.className = "match-item match-wrong bg-rose-100 border-2 border-rose-400 p-3.5 rounded-xl font-bold text-left text-sm md:text-base shadow-sm";
+                    elR.className = "match-item match-wrong bg-rose-100 border-2 border-rose-400 p-3.5 rounded-xl font-bold text-left text-sm md:text-base shadow-sm";
+
+                    if (currentRound.questionAttempts < 2) {
+                        showInlineFeedback("Wrong match! Try another connection.", "rose");
+                        document.getElementById('tries-left-caption').innerText = "Last attempt left!";
+                        setTimeout(() => {
+                            elL.className = "match-item bg-white border-2 border-slate-200 p-3.5 rounded-xl font-bold text-left text-sm md:text-base shadow-sm";
+                            elR.className = "match-item bg-white border-2 border-slate-200 p-3.5 rounded-xl font-bold text-left text-sm md:text-base shadow-sm";
+                            setAvatarEmotion('neutral');
+                        }, 1200);
+                    } else {
+                        // Fail state: Reveal matching halves correctly
+                        showInlineFeedback("Matching error! Showing solution...", "rose");
+                        document.getElementById('tries-left-caption').innerText = "No attempts remaining.";
+                        document.getElementById('answer-container').style.pointerEvents = 'none';
+
+                        const q = currentRound.questions[currentRound.currentIndex];
+                        setTimeout(() => {
+                            // Highlighting correct pairs
+                            q.pairs.forEach((p, idx) => {
+                                const leftEl = document.getElementById(`L${idx}`);
+                                const rightEl = document.getElementById(`R${idx}`);
+                                if(leftEl) leftEl.className = "match-item match-correct bg-emerald-50 border-2 border-emerald-500 p-3.5 rounded-xl font-bold text-left text-sm md:text-base";
+                                if(rightEl) rightEl.className = "match-item match-correct bg-emerald-50 border-2 border-emerald-500 p-3.5 rounded-xl font-bold text-left text-sm md:text-base";
+                            });
+                            
+                            setTimeout(() => {
+                                nextQuestion();
+                            }, 2000);
+                        }, 1000);
+                    }
+
+                    sel.left = null; sel.right = null;
+                }
+            }
+        }
+
+        function correctAnswerFeedback(sound = true) {
+            if(sound) playCorrect();
+            setAvatarEmotion('happy', 'bounce');
+            showInlineFeedback("Brilliant! Correct Answer.", "emerald");
+            
+            const box = document.getElementById('game-avatar-box');
+            const popup = document.createElement('div');
+            popup.className = 'absolute top-0 right-0 font-black text-amber-500 anim-bounce text-xl drop-shadow-md z-10 bg-white/90 px-2 py-0.5 rounded-full border border-amber-200';
+            popup.innerHTML = '+1 🪙';
+            box.parentElement.appendChild(popup);
+            setTimeout(() => popup.remove(), 1500);
+
+            currentRound.pointsEarned += 1;
+            currentRound.coinsEarned += 1;
+            updateGameHeader();
+            
+            document.getElementById('answer-container').style.pointerEvents = 'none';
+            document.getElementById('btn-next').classList.remove('hidden');
+        }
+
+        function showInlineFeedback(msg, type) {
+            const strip = document.getElementById('game-feedback-strip');
+            strip.innerText = msg;
+            strip.classList.remove('hidden');
+            if (type === 'rose') {
+                strip.className = "mt-4 p-3 rounded-xl text-center font-bold text-sm bg-rose-50 text-rose-700 border border-rose-200";
+            } else {
+                strip.className = "mt-4 p-3 rounded-xl text-center font-bold text-sm bg-emerald-50 text-emerald-700 border border-emerald-200";
+            }
+        }
+
+        window.nextQuestion = () => {
+            document.getElementById('answer-container').style.pointerEvents = 'auto';
+            currentRound.currentIndex++;
+            if (currentRound.currentIndex < currentRound.questions.length) {
+                updateGameHeader();
+                renderQuestion();
+            } else {
+                endRound();
+            }
+        }
+
+        function endRound() {
+            document.getElementById('round-points-earned').innerText = `+${currentRound.pointsEarned}`;
+            document.getElementById('round-coins-earned').innerText = `+${currentRound.coinsEarned}`;
+            
+            player.score += currentRound.pointsEarned;
+            player.coins += currentRound.coinsEarned;
+            
+            savePlayerData();
+            playCorrect(); 
+            switchScreen('screen-round-over');
+        }
+
+        window.finishRound = () => {
+            renderDashboard();
+            switchScreen('screen-dashboard');
+        }
+
+        // Start input action trigger
+        document.getElementById('player-name').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') handleLogin();
+        });
+    </script>
+</body>
+</html>
